@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚔ BotPvP 全服战绩与段位天梯榜</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'PingFang SC', 'Microsoft YaHei', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            bgDeep: '#0b0e14',
+            bgCard: '#131823',
+            bgHover: '#192130',
+            borderSubtle: '#1f2937',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0e14;
+      color: #f3f4f6;
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(234, 179, 8, 0.06), transparent 35%),
+        radial-gradient(circle at 85% 0%, rgba(56, 189, 248, 0.06), transparent 35%);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273244;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4b66;
+    }
+
+    /* Tier glowing badge styles */
+    .tier-HT1 {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.25), rgba(234, 179, 8, 0.25));
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.6);
+      box-shadow: 0 0 12px rgba(234, 179, 8, 0.28);
+    }
+    .tier-LT1 {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.22), rgba(249, 115, 22, 0.22));
+      color: #fdba74;
+      border: 1px solid rgba(249, 115, 22, 0.55);
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.2);
+    }
+    .tier-HT2 {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.25), rgba(234, 179, 8, 0.2));
+      color: #e9d5ff;
+      border: 1px solid rgba(192, 132, 252, 0.55);
+      box-shadow: 0 0 10px rgba(168, 85, 247, 0.22);
+    }
+    .tier-LT2 {
+      background: rgba(99, 102, 241, 0.2);
+      color: #c7d2fe;
+      border: 1px solid rgba(129, 140, 248, 0.45);
+    }
+    .tier-HT3 {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .tier-LT3 {
+      background: rgba(20, 184, 166, 0.2);
+      color: #5eead4;
+      border: 1px solid rgba(45, 212, 191, 0.4);
+    }
+    .tier-HT4 {
+      background: rgba(14, 165, 233, 0.2);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .tier-LT4 {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(96, 165, 250, 0.35);
+    }
+    .tier-HT5 {
+      background: rgba(100, 116, 139, 0.25);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .tier-LT5 {
+      background: rgba(75, 85, 99, 0.25);
+      color: #9ca3af;
+      border: 1px solid rgba(107, 114, 128, 0.35);
+    }
+
+    /* Hide scrollbar for horizontal tab strips on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Subtle animation for modals */
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-modal {
+      animation: modalIn 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-yellow-500/30 selection:text-yellow-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 border-b border-borderSubtle bg-bgDeep/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-yellow-500/20 to-amber-600/30 border border-yellow-500/40 flex items-center justify-center text-2xl shadow-lg shadow-yellow-500/10">
+            ⚔
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white flex items-center gap-2">
+              <span>BotPvP 全服战绩与段位天梯榜</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-gray-400">
+              真实玩家 1v1 对战统计（已排除训练机器人） · HT1 – LT5 自动段位评级
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- View Toggle -->
+          <div class="inline-flex rounded-xl bg-bgCard p-1 border border-borderSubtle">
+            <button id="btnViewLeaderboard" onclick="switchView('leaderboard')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M3 6h18M3 18h18"/></svg>
+              排行榜视图
+            </button>
+            <button id="btnViewTierlist" onclick="switchView('tierlist')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-gray-400 hover:text-white border border-transparent">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v12a2 2 0 01-2 2h-2a2 2 0 01-2-2V6z"/></svg>
+              段位天梯视图
+            </button>
+          </div>
+
+          <!-- Manage / Import Data Button -->
+          <button onclick="openManageModal()" class="px-3.5 py-2.5 rounded-xl bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition-all border border-indigo-400/40 flex items-center gap-1.5 shadow-lg shadow-indigo-500/15">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            数据管理 / 导入
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Summary Stats Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 sm:p-5 flex items-center justify-between hover:border-gray-600/80 transition-colors">
+        <div>
+          <p class="text-xs font-medium text-gray-400">总上榜玩家数</p>
+          <p id="statTotalPlayers" class="mt-1 text-2xl sm:text-3xl font-extrabold text-white">0</p>
+        </div>
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 text-xl">
+          👥
+        </div>
+      </div>
+
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 sm:p-5 flex items-center justify-between hover:border-gray-600/80 transition-colors">
+        <div>
+          <p class="text-xs font-medium text-gray-400">总对局场次</p>
+          <p id="statTotalMatches" class="mt-1 text-2xl sm:text-3xl font-extrabold text-white">0</p>
+        </div>
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl">
+          ⚔️
+        </div>
+      </div>
+
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 sm:p-5 flex items-center justify-between hover:border-gray-600/80 transition-colors">
+        <div>
+          <p class="text-xs font-medium text-gray-400">当前最高连胜</p>
+          <p id="statBestStreak" class="mt-1 text-2xl sm:text-3xl font-extrabold text-amber-400">0</p>
+        </div>
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-xl">
+          🔥
+        </div>
+      </div>
+
+      <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 sm:p-5 flex items-center justify-between hover:border-gray-600/80 transition-colors">
+        <div>
+          <p class="text-xs font-medium text-gray-400">T1 巅峰玩家数</p>
+          <p id="statT1Count" class="mt-1 text-2xl sm:text-3xl font-extrabold text-yellow-300">0</p>
+        </div>
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center text-yellow-300 text-xl">
+          👑
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls: Search, Mode Tabs, Tier Pills, Rule Info -->
+    <section class="bg-bgCard border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
+        <!-- Real-time Search -->
+        <div class="relative w-full lg:w-80">
+          <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="搜索玩家 ID (实时筛选)..." oninput="renderAll()"
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-bgDeep border border-borderSubtle focus:border-yellow-500/60 focus:outline-none text-sm text-gray-100 placeholder-gray-500 transition-colors" />
+        </div>
+
+        <!-- Tier Calculation Rule Note -->
+        <div class="flex items-center gap-2 text-xs text-gray-400 bg-bgDeep/80 px-3.5 py-2 rounded-xl border border-borderSubtle/80">
+          <span class="text-yellow-400 font-bold">ℹ 段位规则:</span>
+          <span>系统按 <strong class="text-gray-200">综合分 = 胜场 × 1.2 + 胜率 × 0.8 + 最高连胜 × 1.5</strong> 自动评级（HT1–LT5），也支持管理员手动覆盖指定。</span>
+        </div>
+      </div>
+
+      <!-- Mode Filter Tabs (All 11 Server Modes + Overall) -->
+      <div class="space-y-1.5">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">模式筛选</p>
+        <div id="modeTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+
+      <!-- Tier Filter Pills -->
+      <div class="space-y-1.5">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">段位筛选</p>
+        <div id="tierPills" class="flex flex-wrap items-center gap-1.5">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- View 1: Leaderboard Table -->
+    <section id="leaderboardView" class="bg-bgCard border border-borderSubtle rounded-2xl overflow-hidden shadow-xl">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[780px]">
+          <thead>
+            <tr class="border-b border-borderSubtle bg-bgDeep/60 text-xs uppercase tracking-wider text-gray-400">
+              <th class="py-3.5 px-4 font-semibold w-16 text-center">排名</th>
+              <th class="py-3.5 px-4 font-semibold">玩家</th>
+              <th class="py-3.5 px-4 font-semibold text-center">段位评级</th>
+              <th id="thWinsLosses" class="py-3.5 px-4 font-semibold text-center">胜 / 负</th>
+              <th class="py-3.5 px-4 font-semibold w-44">综合胜率</th>
+              <th class="py-3.5 px-4 font-semibold text-center">当前 / 最高连胜</th>
+              <th class="py-3.5 px-4 font-semibold text-right">擅长模式</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-borderSubtle/70 text-sm">
+            <!-- Injected by JS -->
+          </tbody>
+        </table>
+      </div>
+      <div id="leaderboardEmpty" class="hidden py-14 text-center text-gray-400 text-sm">
+        没有找到符合当前筛选条件的玩家记录。
+      </div>
+    </section>
+
+    <!-- View 2: Tier List View (MCTiers.com Style) -->
+    <section id="tierlistView" class="hidden space-y-4">
+      <div id="tierlistGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+        <!-- Injected by JS: 5 Tier Columns (T1 ~ T5), each showing High Tier & Low Tier -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="pt-4 pb-8 text-center text-xs text-gray-500">
+      BotPvP 竞技场天梯系统 · 本地数据已持久化保存至浏览器 <code class="text-gray-400">localStorage</code>
+    </footer>
+  </main>
+
+  <!-- Player Detail Modal -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="if(event.target === this) closePlayerModal()">
+    <div class="animate-modal w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-bgCard border border-borderSubtle rounded-2xl shadow-2xl">
+      <div id="playerModalContent" class="p-5 sm:p-6 space-y-6">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Management / JSON Import Modal -->
+  <div id="manageModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onclick="if(event.target === this) closeManageModal()">
+    <div class="animate-modal w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-bgCard border border-borderSubtle rounded-2xl shadow-2xl p-5 sm:p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-borderSubtle pb-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">数据管理与 JSON 导入</h2>
+          <p class="text-xs text-gray-400 mt-0.5">支持手动新增/修改玩家战绩，或直接粘贴 Skript 导出的 JSON 数组</p>
+        </div>
+        <button onclick="closeManageModal()" class="p-2 rounded-lg hover:bg-bgHover text-gray-400 hover:text-white transition-colors">✕</button>
+      </div>
+
+      <!-- Tabs inside Manage Modal -->
+      <div class="flex gap-2 bg-bgDeep p-1 rounded-xl border border-borderSubtle">
+        <button id="tabBtnManual" onclick="switchManageTab('manual')" class="flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-bgCard text-white border border-borderSubtle transition-all">手动添加 / 修改玩家</button>
+        <button id="tabBtnJson" onclick="switchManageTab('json')" class="flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold text-gray-400 hover:text-white border border-transparent transition-all">批量导入 / 导出 JSON</button>
+      </div>
+
+      <!-- Manual Form -->
+      <form id="manualForm" onsubmit="handleManualSave(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">玩家用户名 (必填)</label>
+            <input id="mName" type="text" required placeholder="例如: Theo" class="w-full px-3 py-2 rounded-xl bg-bgDeep border border-borderSubtle text-sm text-white focus:border-yellow-500/60 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">手动覆盖段位 (留空则自动计算)</label>
+            <select id="mTier" class="w-full px-3 py-2 rounded-xl bg-bgDeep border border-borderSubtle text-sm text-white focus:border-yellow-500/60 focus:outline-none">
+              <option value="">自动计算 (HT1–LT5)</option>
+              <option value="HT1">HT1 (巅峰职业)</option>
+              <option value="LT1">LT1 (准职业)</option>
+              <option value="HT2">HT2 (高手)</option>
+              <option value="LT2">LT2 (进阶高手)</option>
+              <option value="HT3">HT3 (中上水平)</option>
+              <option value="LT3">LT3 (普通玩家)</option>
+              <option value="HT4">HT4 (入门进阶)</option>
+              <option value="LT4">LT4 (新手友好)</option>
+              <option value="HT5">HT5 (萌新练习)</option>
+              <option value="LT5">LT5 (初学者)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">总胜场</label>
+            <input id="mWins" type="number" min="0" value="0" required class="w-full px-3 py-2 rounded-xl bg-bgDeep border border-borderSubtle text-sm text-white focus:border-yellow-500/60 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">总负场</label>
+            <input id="mLosses" type="number" min="0" value="0" required class="w-full px-3 py-2 rounded-xl bg-bgDeep border border-borderSubtle text-sm text-white focus:border-yellow-500/60 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">当前连胜</label>
+            <input id="mStreak" type="number" min="0" value="0" required class="w-full px-3 py-2 rounded-xl bg-bgDeep border border-borderSubtle text-sm text-white focus:border-yellow-500/60 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">最高连胜</label>
+            <input id="mBestStreak" type="number" min="0" value="0" required class="w-full px-3 py-2 rounded-xl bg-bgDeep border border-borderSubtle text-sm text-white focus:border-yellow-500/60 focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="resetToDefaultData()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-colors">
+            恢复默认示例数据
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black text-xs sm:text-sm font-bold transition-colors">
+            保存玩家记录
+          </button>
+        </div>
+      </form>
+
+      <!-- JSON Import / Export Panel -->
+      <div id="jsonPanel" class="hidden space-y-3">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="copySampleJson()" class="px-3 py-1.5 rounded-lg bg-bgDeep hover:bg-bgHover border border-borderSubtle text-xs font-medium text-gray-200 transition-colors">
+            📋 复制示例 JSON
+          </button>
+          <button type="button" onclick="exportCurrentJson()" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-medium text-emerald-300 transition-colors">
+            📤 导出当前榜单 JSON
+          </button>
+        </div>
+        <textarea id="jsonTextarea" rows="10" placeholder='粘贴 JSON 数组，例如: [{"name":"Theo","wins":85,"losses":18,"streak":6,"bestStreak":12,"modeWins":{"sword":25,"Mace":20}}]'
+          class="w-full p-3 rounded-xl bg-bgDeep border border-borderSubtle text-xs font-mono text-gray-200 focus:border-yellow-500/60 focus:outline-none"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="importJsonData('merge')" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition-colors">
+            合并导入
+          </button>
+          <button type="button" onclick="importJsonData('replace')" class="px-4 py-2 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black text-xs font-bold transition-colors">
+            覆盖全部数据
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Constants & Configuration
+    // =========================================================================
+    const STORAGE_KEY = 'botpvp_leaderboard_data_v1';
+
+    const MODES = [
+      { id: 'overall', label: '综合 (Overall)', short: '综合', icon: '🏆' },
+      { id: 'sword', label: 'Sword (剑盾)', short: 'Sword', icon: '⚔️' },
+      { id: 'Axe', label: 'Axe (盾斧)', short: 'Axe', icon: '🪓' },
+      { id: 'Mace', label: 'Mace (重锤)', short: 'Mace', icon: '🔨' },
+      { id: 'Crystal', label: 'Crystal (水晶)', short: 'Crystal', icon: '🔮' },
+      { id: 'SMP', label: 'SMP (生存混战)', short: 'SMP', icon: '🛡️' },
+      { id: 'NetheritePots', label: 'NetheritePots (合金药水)', short: 'NPots', icon: '🧪' },
+      { id: 'DiamondSMP', label: 'DiamondSMP (钻石SMP)', short: 'DSMP', icon: '💎' },
+      { id: 'DiamondPots', label: 'DiamondPots (钻石药水)', short: 'DPots', icon: '💧' },
+      { id: 'SpearMace', label: 'SpearMace (长矛重锤)', short: 'Spear', icon: '🔱' },
+      { id: 'CartPVP', label: 'CartPVP (矿车爆破)', short: 'Cart', icon: '💥' },
+      { id: 'UHC', label: 'UHC (极限生存)', short: 'UHC', icon: '🍎' },
+    ];
+
+    const ALL_TIERS = ['HT1', 'LT1', 'HT2', 'LT2', 'HT3', 'LT3', 'HT4', 'LT4', 'HT5', 'LT5'];
+
+    const TIER_GROUPS = [
+      { id: 'T1', title: 'Tier 1 巅峰殿堂', high: 'HT1', low: 'LT1', headerClass: 'from-red-600/30 via-amber-500/20 to-yellow-500/20 border-yellow-500/40 text-yellow-300' },
+      { id: 'T2', title: 'Tier 2 顶尖高手', high: 'HT2', low: 'LT2', headerClass: 'from-purple-600/30 to-indigo-600/20 border-purple-500/40 text-purple-200' },
+      { id: 'T3', title: 'Tier 3 核心战力', high: 'HT3', low: 'LT3', headerClass: 'from-emerald-600/30 to-teal-600/20 border-emerald-500/40 text-emerald-200' },
+      { id: 'T4', title: 'Tier 4 进阶选手', high: 'HT4', low: 'LT4', headerClass: 'from-sky-600/30 to-blue-600/20 border-sky-500/40 text-sky-200' },
+      { id: 'T5', title: 'Tier 5 新锐成长', high: 'HT5', low: 'LT5', headerClass: 'from-slate-600/30 to-gray-700/20 border-slate-500/40 text-slate-200' },
+    ];
+
+    const AVATAR_COLORS = [
+      'from-yellow-500 to-orange-600',
+      'from-sky-500 to-blue-600',
+      'from-purple-500 to-fuchsia-600',
+      'from-emerald-500 to-teal-600',
+      'from-rose-500 to-red-600',
+      'from-indigo-500 to-violet-600',
+      'from-amber-500 to-yellow-600',
+      'from-cyan-500 to-sky-600',
+    ];
+
+    // Pre-populated realistic sample data (excluding bots Marlowww / ItzRealMe)
+    const DEFAULT_PLAYERS = [
+      {
+        name: 'Theo', wins: 118, losses: 24, streak: 9, bestStreak: 16,
+        modeWins: { sword: 24, Axe: 14, Mace: 22, Crystal: 16, SMP: 10, NetheritePots: 9, DiamondSMP: 5, DiamondPots: 4, SpearMace: 6, CartPVP: 4, UHC: 4 }
+      },
+      {
+        name: 'CrystalGod', wins: 104, losses: 26, streak: 5, bestStreak: 14,
+        modeWins: { sword: 10, Axe: 6, Mace: 14, Crystal: 38, SMP: 6, NetheritePots: 5, DiamondSMP: 3, DiamondPots: 2, SpearMace: 4, CartPVP: 14, UHC: 2 }
+      },
+      {
+        name: 'MaceKing', wins: 89, losses: 25, streak: 7, bestStreak: 11,
+        modeWins: { sword: 8, Axe: 9, Mace: 34, Crystal: 7, SMP: 5, NetheritePots: 3, DiamondSMP: 2, DiamondPots: 2, SpearMace: 14, CartPVP: 3, UHC: 2 }
+      },
+      {
+        name: 'macx666', wins: 76, losses: 28, streak: 3, bestStreak: 9,
+        modeWins: { sword: 15, Axe: 8, Mace: 9, Crystal: 5, SMP: 14, NetheritePots: 7, DiamondSMP: 6, DiamondPots: 4, SpearMace: 3, CartPVP: 2, UHC: 3 }
+      },
+      {
+        name: 'Kittyawa_', wins: 68, losses: 27, streak: 4, bestStreak: 8,
+        modeWins: { sword: 11, Axe: 5, Mace: 6, Crystal: 4, SMP: 16, NetheritePots: 8, DiamondSMP: 7, DiamondPots: 5, SpearMace: 2, CartPVP: 1, UHC: 3 }
+      },
+      {
+        name: 'VortexPvP', wins: 59, losses: 29, streak: 2, bestStreak: 7,
+        modeWins: { sword: 16, Axe: 12, Mace: 5, Crystal: 3, SMP: 4, NetheritePots: 6, DiamondSMP: 3, DiamondPots: 4, SpearMace: 2, CartPVP: 1, UHC: 3 }
+      },
+      {
+        name: 'ShadowBlade', wins: 48, losses: 31, streak: 1, bestStreak: 6,
+        modeWins: { sword: 14, Axe: 7, Mace: 3, Crystal: 2, SMP: 5, NetheritePots: 4, DiamondSMP: 4, DiamondPots: 3, SpearMace: 1, CartPVP: 2, UHC: 3 }
+      },
+      {
+        name: 'NetherPro', wins: 41, losses: 29, streak: 0, bestStreak: 5,
+        modeWins: { sword: 5, Axe: 4, Mace: 3, Crystal: 4, SMP: 6, NetheritePots: 12, DiamondSMP: 2, DiamondPots: 3, SpearMace: 0, CartPVP: 1, UHC: 1 }
+      },
+      {
+        name: 'EnderSlayer', wins: 31, losses: 26, streak: 2, bestStreak: 4,
+        modeWins: { sword: 4, Axe: 3, Mace: 2, Crystal: 9, SMP: 3, NetheritePots: 2, DiamondSMP: 2, DiamondPots: 1, SpearMace: 2, CartPVP: 2, UHC: 1 }
+      },
+      {
+        name: 'AlexCombo', wins: 22, losses: 24, streak: 1, bestStreak: 3,
+        modeWins: { sword: 6, Axe: 2, Mace: 1, Crystal: 1, SMP: 3, NetheritePots: 2, DiamondSMP: 3, DiamondPots: 2, SpearMace: 0, CartPVP: 0, UHC: 2 }
+      },
+      {
+        name: 'IronHeart', wins: 14, losses: 21, streak: 0, bestStreak: 2,
+        modeWins: { sword: 3, Axe: 4, Mace: 0, Crystal: 0, SMP: 2, NetheritePots: 1, DiamondSMP: 2, DiamondPots: 1, SpearMace: 0, CartPVP: 0, UHC: 1 }
+      },
+      {
+        name: 'SteveCraft', wins: 7, losses: 19, streak: 0, bestStreak: 1,
+        modeWins: { sword: 2, Axe: 1, Mace: 0, Crystal: 0, SMP: 2, NetheritePots: 0, DiamondSMP: 1, DiamondPots: 0, SpearMace: 0, CartPVP: 0, UHC: 1 }
+      },
+    ];
+
+    // =========================================================================
+    // State
+    // =========================================================================
+    let players = loadPlayers();
+    let currentView = 'leaderboard'; // 'leaderboard' | 'tierlist'
+    let currentMode = 'overall';
+    let currentTierFilter = 'ALL';
+
+    // =========================================================================
+    // Data & Tier Calculation Helpers
+    // =========================================================================
+    function loadPlayers() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {
+        console.warn('Failed to load players from localStorage', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+    }
+
+    function savePlayers() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+    }
+
+    function getWinRate(wins, losses) {
+      const total = wins + losses;
+      if (total <= 0) return 0;
+      return Math.round((wins / total) * 100);
+    }
+
+    function computeOverallTier(player) {
+      if (player.tier && ALL_TIERS.includes(player.tier)) return player.tier;
+      const wr = getWinRate(player.wins, player.losses);
+      const score = player.wins * 1.2 + wr * 0.8 + (player.bestStreak || 0) * 1.5;
+      if (score >= 210) return 'HT1';
+      if (score >= 180) return 'LT1';
+      if (score >= 150) return 'HT2';
+      if (score >= 130) return 'LT2';
+      if (score >= 110) return 'HT3';
+      if (score >= 90) return 'LT3';
+      if (score >= 70) return 'HT4';
+      if (score >= 52) return 'LT4';
+      if (score >= 35) return 'HT5';
+      return 'LT5';
+    }
+
+    function computeModeTier(player, modeId) {
+      if (modeId === 'overall') return computeOverallTier(player);
+      const modeWins = (player.modeWins && player.modeWins[modeId]) || 0;
+      if (modeWins >= 30) return 'HT1';
+      if (modeWins >= 22) return 'LT1';
+      if (modeWins >= 16) return 'HT2';
+      if (modeWins >= 12) return 'LT2';
+      if (modeWins >= 9) return 'HT3';
+      if (modeWins >= 6) return 'LT3';
+      if (modeWins >= 4) return 'HT4';
+      if (modeWins >= 2) return 'LT4';
+      if (modeWins === 1) return 'HT5';
+      return 'LT5';
+    }
+
+    function getTopMode(player) {
+      if (!player.modeWins) return { id: 'sword', wins: 0, label: 'Sword' };
+      let bestId = 'sword';
+      let bestWins = -1;
+      for (const m of MODES.slice(1)) {
+        const w = player.modeWins[m.id] || 0;
+        if (w > bestWins) {
+          bestWins = w;
+          bestId = m.id;
+        }
+      }
+      const modeObj = MODES.find(m => m.id === bestId) || MODES[1];
+      return { id: bestId, wins: Math.max(0, bestWins), label: modeObj.short, icon: modeObj.icon };
+    }
+
+    function getAvatarGradient(name) {
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % AVATAR_COLORS.length;
+      return AVATAR_COLORS[Math.abs(hash)];
+    }
+
+    function getFilteredAndSortedPlayers() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      return players
+        .map(p => {
+          const activeTier = computeModeTier(p, currentMode);
+          const modeWins = currentMode === 'overall' ? p.wins : ((p.modeWins && p.modeWins[currentMode]) || 0);
+          return { ...p, activeTier, modeWins, winRate: getWinRate(p.wins, p.losses) };
+        })
+        .filter(p => {
+          if (q && !p.name.toLowerCase().includes(q)) return false;
+          if (currentTierFilter !== 'ALL' && p.activeTier !== currentTierFilter) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          if (b.modeWins !== a.modeWins) return b.modeWins - a.modeWins;
+          if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+          return b.wins - a.wins;
+        });
+    }
+
+    // =========================================================================
+    // Rendering Functions
+    // =========================================================================
+    function renderFilters() {
+      // Mode tabs
+      const modeTabsEl = document.getElementById('modeTabs');
+      modeTabsEl.innerHTML = MODES.map(m => {
+        const active = m.id === currentMode;
+        return `
+          <button onclick="setMode('${m.id}')"
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border flex items-center gap-1.5 ${
+              active
+                ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/50 shadow-sm shadow-yellow-500/20'
+                : 'bg-bgDeep text-gray-400 border-borderSubtle hover:text-white hover:border-gray-600'
+            }">
+            <span>${m.icon}</span>
+            <span>${m.short}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Tier pills
+      const tierPillsEl = document.getElementById('tierPills');
+      const allActive = currentTierFilter === 'ALL';
+      let pillsHtml = `
+        <button onclick="setTierFilter('ALL')"
+          class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all border ${
+            allActive
+              ? 'bg-white/15 text-white border-white/40'
+              : 'bg-bgDeep text-gray-400 border-borderSubtle hover:text-white'
+          }">全部</button>
+      `;
+      pillsHtml += ALL_TIERS.map(t => {
+        const active = currentTierFilter === t;
+        return `
+          <button onclick="setTierFilter('${t}')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all tier-${t} ${
+              active ? 'ring-2 ring-white/80 scale-105' : 'opacity-75 hover:opacity-100'
+            }">${t}</button>
+        `;
+      }).join('');
+      tierPillsEl.innerHTML = pillsHtml;
+    }
+
+    function renderSummaryStats() {
+      const totalMatches = players.reduce((acc, p) => acc + p.wins + p.losses, 0);
+      const bestStreak = players.reduce((max, p) => Math.max(max, p.bestStreak || 0), 0);
+      const t1Count = players.filter(p => ['HT1', 'LT1'].includes(computeOverallTier(p))).length;
+
+      document.getElementById('statTotalPlayers').textContent = players.length;
+      document.getElementById('statTotalMatches').textContent = totalMatches;
+      document.getElementById('statBestStreak').textContent = bestStreak;
+      document.getElementById('statT1Count').textContent = t1Count;
+    }
+
+    function renderLeaderboard(list) {
+      const tbody = document.getElementById('leaderboardBody');
+      const emptyEl = document.getElementById('leaderboardEmpty');
+      const thWL = document.getElementById('thWinsLosses');
+      thWL.textContent = currentMode === 'overall' ? '胜 / 负' : `${(MODES.find(m => m.id === currentMode) || {}).short} 胜场`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      tbody.innerHTML = list.map((p, idx) => {
+        const rank = idx + 1;
+        let rankBadge = `<span class="text-gray-400 font-bold">#${rank}</span>`;
+        if (rank === 1) rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-yellow-500/20 text-yellow-300 border border-yellow-500/50 font-black">1</span>`;
+        else if (rank === 2) rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-300/20 text-slate-200 border border-slate-300/50 font-black">2</span>`;
+        else if (rank === 3) rankBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-700/25 text-amber-400 border border-amber-600/50 font-black">3</span>`;
+
+        const top = getTopMode(p);
+        const wlText = currentMode === 'overall'
+          ? `<span class="text-emerald-400 font-bold">${p.wins}</span> <span class="text-gray-600">/</span> <span class="text-rose-400 font-medium">${p.losses}</span>`
+          : `<span class="text-emerald-400 font-bold">${p.modeWins} 胜</span>`;
+
+        return `
+          <tr onclick="openPlayerModal('${p.name.replace(/'/g, "\\'")}')" class="hover:bg-bgHover/90 cursor-pointer transition-colors group">
+            <td class="py-3.5 px-4 text-center">${rankBadge}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br ${getAvatarGradient(p.name)} flex items-center justify-center text-white font-black text-sm shadow-md border border-white/15 shrink-0">
+                  ${p.name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <div class="font-bold text-white group-hover:text-yellow-300 transition-colors">${p.name}</div>
+                  ${p.tier ? '<div class="text-[10px] text-indigo-300">管理员指定段位</div>' : ''}
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-extrabold tracking-wide tier-${p.activeTier}">${p.activeTier}</span>
+            </td>
+            <td class="py-3.5 px-4 text-center">${wlText}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-bgDeep rounded-full overflow-hidden border border-borderSubtle">
+                  <div class="h-full rounded-full ${p.winRate >= 65 ? 'bg-emerald-400' : p.winRate >= 45 ? 'bg-amber-400' : 'bg-rose-400'}" style="width: ${p.winRate}%"></div>
+                </div>
+                <span class="text-xs font-semibold text-gray-200 w-9 text-right">${p.winRate}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <span class="text-sky-400 font-bold">${p.streak || 0}</span>
+              <span class="text-gray-600 text-xs mx-1">/</span>
+              <span class="text-purple-300 text-xs font-semibold">最高 ${p.bestStreak || 0}</span>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-bgDeep border border-borderSubtle text-xs text-gray-300">
+                <span>${top.icon}</span>
+                <span>${top.label}</span>
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTierList(list) {
+      const grid = document.getElementById('tierlistGrid');
+      grid.innerHTML = TIER_GROUPS.map(g => {
+        const highPlayers = list.filter(p => p.activeTier === g.high);
+        const lowPlayers = list.filter(p => p.activeTier === g.low);
+
+        const renderSubGroup = (tierName, groupPlayers) => {
+          const cards = groupPlayers.length === 0
+            ? `<div class="text-center py-4 text-xs text-gray-600 border border-dashed border-borderSubtle/80 rounded-xl">暂无玩家</div>`
+            : groupPlayers.map(p => `
+                <button onclick="openPlayerModal('${p.name.replace(/'/g, "\\'")}')"
+                  class="w-full text-left p-2.5 rounded-xl bg-bgDeep hover:bg-bgHover border border-borderSubtle hover:border-gray-600 transition-all flex items-center gap-2.5 group">
+                  <div class="w-8 h-8 rounded-lg bg-gradient-to-br ${getAvatarGradient(p.name)} flex items-center justify-center text-white font-black text-xs shrink-0 border border-white/10">
+                    ${p.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-bold text-gray-100 truncate group-hover:text-yellow-300 transition-colors">${p.name}</div>
+                    <div class="text-[11px] text-gray-400">
+                      ${currentMode === 'overall' ? `${p.wins}胜 ${p.winRate}%` : `${p.modeWins}胜`}
+                    </div>
+                  </div>
+                </button>
+              `).join('');
+
+          return `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between px-1">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold tier-${tierName}">${tierName}</span>
+                <span class="text-[11px] text-gray-500">${groupPlayers.length} 人</span>
+              </div>
+              <div class="space-y-1.5">${cards}</div>
+            </div>
+          `;
+        };
+
+        return `
+          <div class="bg-bgCard border border-borderSubtle rounded-2xl overflow-hidden flex flex-col">
+            <div class="px-4 py-3 bg-gradient-to-r ${g.headerClass} border-b font-extrabold text-sm text-center tracking-wide">
+              ${g.title}
+            </div>
+            <div class="p-3 space-y-4 flex-1">
+              ${renderSubGroup(g.high, highPlayers)}
+              <div class="border-t border-borderSubtle/70"></div>
+              ${renderSubGroup(g.low, lowPlayers)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderSummaryStats();
+      renderFilters();
+      const filtered = getFilteredAndSortedPlayers();
+      renderLeaderboard(filtered);
+      renderTierList(filtered);
+    }
+
+    // =========================================================================
+    // View & Filter Actions
+    // =========================================================================
+    function switchView(view) {
+      currentView = view;
+      const lbView = document.getElementById('leaderboardView');
+      const tlView = document.getElementById('tierlistView');
+      const btnLb = document.getElementById('btnViewLeaderboard');
+      const btnTl = document.getElementById('btnViewTierlist');
+
+      if (view === 'leaderboard') {
+        lbView.classList.remove('hidden');
+        tlView.classList.add('hidden');
+        btnLb.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-yellow-500/20 text-yellow-300 border border-yellow-500/40';
+        btnTl.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-gray-400 hover:text-white border border-transparent';
+      } else {
+        lbView.classList.add('hidden');
+        tlView.classList.remove('hidden');
+        btnTl.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-yellow-500/20 text-yellow-300 border border-yellow-500/40';
+        btnLb.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-gray-400 hover:text-white border border-transparent';
+      }
+    }
+
+    function setMode(modeId) {
+      currentMode = modeId;
+      renderAll();
+    }
+
+    function setTierFilter(tier) {
+      currentTierFilter = tier;
+      renderAll();
+    }
+
+    // =========================================================================
+    // Player Detail Modal
+    // =========================================================================
+    function openPlayerModal(name) {
+      const p = players.find(item => item.name === name);
+      if (!p) return;
+
+      const overallTier = computeOverallTier(p);
+      const wr = getWinRate(p.wins, p.losses);
+      const total = p.wins + p.losses;
+
+      const modeCards = MODES.slice(1).map(m => {
+        const mw = (p.modeWins && p.modeWins[m.id]) || 0;
+        const mTier = computeModeTier(p, m.id);
+        const pct = p.wins > 0 ? Math.min(100, Math.round((mw / p.wins) * 100)) : 0;
+        return `
+          <div class="p-3 rounded-xl bg-bgDeep border border-borderSubtle space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-xs font-semibold text-gray-200 truncate">
+                <span>${m.icon}</span>
+                <span class="truncate">${m.short}</span>
+              </div>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold tier-${mTier}">${mTier}</span>
+            </div>
+            <div class="flex items-end justify-between text-xs">
+              <span class="text-emerald-400 font-bold">${mw} 胜</span>
+              <span class="text-gray-500 text-[10px]">占比 ${pct}%</span>
+            </div>
+            <div class="h-1.5 bg-bgCard rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-yellow-500 to-emerald-400 rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('playerModalContent').innerHTML = `
+        <div class="flex items-start justify-between gap-4 border-b border-borderSubtle pb-4">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br ${getAvatarGradient(p.name)} flex items-center justify-center text-white font-black text-2xl shadow-lg border border-white/20">
+              ${p.name.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="text-xl sm:text-2xl font-extrabold text-white">${p.name}</h3>
+                <span class="px-3 py-1 rounded-lg text-xs font-black tier-${overallTier}">${overallTier}</span>
+              </div>
+              <p class="text-xs text-gray-400 mt-1">
+                总对局 ${total} 场 · 胜率 <strong class="text-emerald-400">${wr}%</strong> · 最高连胜 <strong class="text-amber-400">${p.bestStreak || 0}</strong>
+              </p>
+            </div>
+          </div>
+          <button onclick="closePlayerModal()" class="p-2 rounded-lg hover:bg-bgHover text-gray-400 hover:text-white transition-colors">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl bg-bgDeep border border-borderSubtle text-center">
+            <div class="text-[11px] text-gray-400">总胜场</div>
+            <div class="text-lg font-extrabold text-emerald-400 mt-0.5">${p.wins}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-bgDeep border border-borderSubtle text-center">
+            <div class="text-[11px] text-gray-400">总负场</div>
+            <div class="text-lg font-extrabold text-rose-400 mt-0.5">${p.losses}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-bgDeep border border-borderSubtle text-center">
+            <div class="text-[11px] text-gray-400">当前连胜</div>
+            <div class="text-lg font-extrabold text-sky-400 mt-0.5">${p.streak || 0}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-bgDeep border border-borderSubtle text-center">
+            <div class="text-[11px] text-gray-400">最高连胜</div>
+            <div class="text-lg font-extrabold text-amber-400 mt-0.5">${p.bestStreak || 0}</div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h4 class="text-sm font-bold text-gray-200">全部 11 种模式胜场与段位</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+            ${modeCards}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-borderSubtle">
+          <button onclick="deletePlayer('${p.name.replace(/'/g, "\\'")}')" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold transition-colors">
+            删除该玩家
+          </button>
+          <button onclick="prefillEditPlayer('${p.name.replace(/'/g, "\\'")}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors">
+            编辑战绩 / 段位
+          </button>
+        </div>
+      `;
+
+      const modal = document.getElementById('playerModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePlayerModal() {
+      const modal = document.getElementById('playerModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function deletePlayer(name) {
+      players = players.filter(p => p.name !== name);
+      savePlayers();
+      closePlayerModal();
+      renderAll();
+      showToast(`已移除玩家 ${name}`, 'info');
+    }
+
+    function prefillEditPlayer(name) {
+      const p = players.find(item => item.name === name);
+      if (!p) return;
+      closePlayerModal();
+      openManageModal();
+      switchManageTab('manual');
+      document.getElementById('mName').value = p.name;
+      document.getElementById('mWins').value = p.wins;
+      document.getElementById('mLosses').value = p.losses;
+      document.getElementById('mStreak').value = p.streak || 0;
+      document.getElementById('mBestStreak').value = p.bestStreak || 0;
+      document.getElementById('mTier').value = p.tier || '';
+    }
+
+    // =========================================================================
+    // Manage / Import JSON Modal
+    // =========================================================================
+    function openManageModal() {
+      const modal = document.getElementById('manageModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeManageModal() {
+      const modal = document.getElementById('manageModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchManageTab(tab) {
+      const manualForm = document.getElementById('manualForm');
+      const jsonPanel = document.getElementById('jsonPanel');
+      const btnManual = document.getElementById('tabBtnManual');
+      const btnJson = document.getElementById('tabBtnJson');
+
+      if (tab === 'manual') {
+        manualForm.classList.remove('hidden');
+        jsonPanel.classList.add('hidden');
+        btnManual.className = 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-bgCard text-white border border-borderSubtle transition-all';
+        btnJson.className = 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold text-gray-400 hover:text-white border border-transparent transition-all';
+      } else {
+        manualForm.classList.add('hidden');
+        jsonPanel.classList.remove('hidden');
+        btnJson.className = 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-bgCard text-white border border-borderSubtle transition-all';
+        btnManual.className = 'flex-1 py-2 rounded-lg text-xs sm:text-sm font-semibold text-gray-400 hover:text-white border border-transparent transition-all';
+      }
+    }
+
+    function handleManualSave(e) {
+      e.preventDefault();
+      const name = document.getElementById('mName').value.trim();
+      const wins = parseInt(document.getElementById('mWins').value, 10) || 0;
+      const losses = parseInt(document.getElementById('mLosses').value, 10) || 0;
+      const streak = parseInt(document.getElementById('mStreak').value, 10) || 0;
+      const bestStreak = parseInt(document.getElementById('mBestStreak').value, 10) || 0;
+      const tier = document.getElementById('mTier').value || undefined;
+
+      if (!name) return;
+      if (['Marlowww', 'ItzRealMe'].includes(name)) {
+        showToast('系统训练机器人不计入榜单！', 'error');
+        return;
+      }
+
+      const idx = players.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+      if (idx >= 0) {
+        players[idx] = { ...players[idx], name, wins, losses, streak, bestStreak, tier };
+        showToast(`已更新玩家 ${name} 的战绩！`, 'success');
+      } else {
+        players.push({ name, wins, losses, streak, bestStreak, tier, modeWins: {} });
+        showToast(`已添加新玩家 ${name}！`, 'success');
+      }
+
+      savePlayers();
+      renderAll();
+      closeManageModal();
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已复制到剪贴板！', 'success');
+      } catch (err) {
+        showToast('复制失败，请手动复制文本框内容。', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copySampleJson() {
+      const sample = [
+        {
+          name: 'ProPlayer',
+          wins: 64,
+          losses: 18,
+          streak: 5,
+          bestStreak: 11,
+          modeWins: { sword: 18, Axe: 10, Mace: 16, Crystal: 8, SMP: 6, NetheritePots: 6 }
+        }
+      ];
+      const str = JSON.stringify(sample, null, 2);
+      document.getElementById('jsonTextarea').value = str;
+      copyTextFallback(str);
+    }
+
+    function exportCurrentJson() {
+      const str = JSON.stringify(players, null, 2);
+      document.getElementById('jsonTextarea').value = str;
+      copyTextFallback(str);
+    }
+
+    function importJsonData(mode) {
+      const raw = document.getElementById('jsonTextarea').value.trim();
+      if (!raw) {
+        showToast('请先粘贴 JSON 数据！', 'error');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error('JSON 必须是数组格式');
+
+        const cleaned = parsed
+          .filter(item => item && typeof item.name === 'string' && !['Marlowww', 'ItzRealMe'].includes(item.name))
+          .map(item => ({
+            name: item.name.trim(),
+            wins: Number(item.wins) || 0,
+            losses: Number(item.losses) || 0,
+            streak: Number(item.streak) || 0,
+            bestStreak: Number(item.bestStreak) || 0,
+            tier: ALL_TIERS.includes(item.tier) ? item.tier : undefined,
+            modeWins: item.modeWins && typeof item.modeWins === 'object' ? item.modeWins : {}
+          }));
+
+        if (mode === 'replace') {
+          players = cleaned;
+        } else {
+          cleaned.forEach(np => {
+            const idx = players.findIndex(p => p.name.toLowerCase() === np.name.toLowerCase());
+            if (idx >= 0) players[idx] = { ...players[idx], ...np };
+            else players.push(np);
+          });
+        }
+
+        savePlayers();
+        renderAll();
+        closeManageModal();
+        showToast(`成功导入 ${cleaned.length} 名玩家数据！`, 'success');
+      } catch (err) {
+        showToast(`JSON 格式错误：${err.message}`, 'error');
+      }
+    }
+
+    function resetToDefaultData() {
+      players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
+      savePlayers();
+      renderAll();
+      closeManageModal();
+      showToast('已恢复默认示例数据！', 'info');
+    }
+
+    // Toast notification helper
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-500/20 border-rose-500/50 text-rose-200',
+        info: 'bg-sky-500/20 border-sky-500/50 text-sky-200',
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border backdrop-blur-md text-xs sm:text-sm font-semibold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // Initial render
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
